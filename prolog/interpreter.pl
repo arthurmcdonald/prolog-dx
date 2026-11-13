@@ -44,7 +44,7 @@ proof_leaves(not(G), [not(G)]) :- !.
 proof_leaves(rule(_, B), L) :-
     proof_leaves(B, L).
 
-%   Indented, human-readable rendering of a proof tree.
+% Indented, human-readable rendering of a proof tree.
 proof_text(Proof, Text) :-
     with_output_to(string(Text), print_proof(Proof, 0)).
 
