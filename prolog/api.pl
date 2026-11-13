@@ -1,4 +1,5 @@
 :- module(api, [start_server/1, stop_server/1]).
+
 :- use_module(library(http/thread_httpd)).
 :- use_module(library(http/http_dispatch)).
 :- use_module(library(http/http_json)).
@@ -8,10 +9,10 @@
 :- use_module(kb).
 :- use_module(dx).
 
-:- http_handler(root(api/health),   handle_health,   []).
-:- http_handler(root(api/symptoms), handle_symptoms, []).
-:- http_handler(root(api/disease),  handle_disease,  []).
-:- http_handler(root(api/diagnose), handle_diagnose, [method(post)]).
+:- http_handler(root(api/health), get_health, []).
+:- http_handler(root(api/symptoms), get_symptoms, []).
+:- http_handler(root(api/disease), get_disease, []).
+:- http_handler(root(api/diagnose), post_diagnose, [method(post)]).
 
 start_server(Port) :-
     http_server(http_dispatch, [port(Port)]).

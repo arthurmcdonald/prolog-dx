@@ -15,6 +15,7 @@
             resolve_symptom/2,
             search_symptoms/3
           ]).
+
 :- use_module(library(lists)).
 :- use_module(library(aggregate)).
 
@@ -30,7 +31,7 @@ kb_clear :-
     retractall(disease_count(_)),
     retractall(symptom_df(_, _)).
 
-%   Replace the current knowledge base with the facts in File.
+% Replace the current knowledge base with the facts in File.
 kb_load(File) :-
     kb_clear,
     setup_call_cleanup(

@@ -1,6 +1,7 @@
 % Expert system rules 
 
 :- module(rules, [advice/3]).
+
 :- use_module(library(lists)).
 :- use_module(kb).
 

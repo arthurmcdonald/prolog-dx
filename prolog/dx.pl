@@ -3,10 +3,8 @@
 %
 %
 
-:- module(dx,
-          [ diagnose/3,
-            resolve_evidence/3
-          ]).
+:- module(dx, [diagnose/3, resolve_evidence/3]).
+
 :- use_module(library(lists)).
 :- use_module(library(apply)).
 :- use_module(library(pairs)).
