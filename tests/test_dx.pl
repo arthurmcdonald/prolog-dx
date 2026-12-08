@@ -1,0 +1,137 @@
+/* Run with: swipl -g run_tests -t halt tests/test_dx.pl
+
+  Expected numbers come from an independent Python re-implementation of
+  the scoring formula (tests/scoring_replica.py) over the seed knowledge base.
+*/
+:- use_module(library(plunit)).
+:- use_module('../prolog/kb').
+:- use_module('../prolog/engine').
+:- use_module('../prolog/explain').
+:- use_module('../prolog/rules').
+
+:- dynamic test_dir/1.
+:- prolog_load_context(directory, D), asserta(test_dir(D)).
+
+load_seed :-
+    test_dir(D),
+    atomic_list_concat([D, '/../data/seed/seed_kb.pl'], File),
+    kb_load(File).
+
+near(A, B) :- abs(A - B) < 1.0e-5.
+
+:- begin_tests(kb, [setup(load_seed)]).
+
+test(counts) :-
+    disease_count(7),
+    symptom_df(fever, 4),
+    symptom_df(body_aches, 1).
+
+test(resolve_by_name_case_insensitive) :-
+    resolve_symptom("Sore Throat", sore_throat).
+
+test(resolve_by_id) :-
+    resolve_symptom(fever, fever).
+
+test(resolve_unknown, [fail]) :-
+    resolve_symptom("not a symptom", _).
+
+test(search) :-
+    search_symptoms("throat", 10, [sore_throat-'sore throat']).
+
+test(no_duplicate_presents_facts) :-
+    findall(x, presents(influenza, fever), Hits),
+    Hits == [x].
+
+:- end_tests(kb).
+
+:- begin_tests(engine, [setup(load_seed)]).
+
+test(specificity_rare_symptom) :-
+    specificity(body_aches, W),
+    near(W, 0.9).
+
+test(specificity_common_symptom) :-
+    specificity(fever, W),
+    near(W, 0.258827).
+
+test(ranking_fever_cough_sore_throat) :-
+    rank(ev([fever, cough, sore_throat], []), 5, Ranked),
+    findall(D-S, member(r(S, D, _), Ranked), Pairs),
+    Pairs = [influenza-S1, common_cold-S2, strep_throat-S3,
+             pneumonia-S4, meningitis-S5],
+    near(S1, 0.518507),
+    near(S2, 0.441135),
+    near(S3, 0.411960),
+    near(S4, 0.384496),
+    near(S5, 0.155296).
+
+test(denied_symptom_lowers_score) :-
+    rank(ev([fever, cough, sore_throat], []), 1, [r(_, D0, _)]),
+    rank(ev([fever, cough, sore_throat], [headache]), 1, [r(_, D1, _)]),
+    D0 == influenza,
+    D1 == common_cold.
+
+test(denial_applies_penalty) :-
+    score(ev([fever, cough, sore_throat], [headache]), influenza, S, _),
+    near(S, 0.362955).
+
+test(unmatched_diseases_excluded) :-
+    rank(ev([sneezing], []), 10, Ranked),
+    findall(D, member(r(_, D, _), Ranked), Ds),
+    msort(Ds, [allergic_rhinitis, common_cold]).
+
+test(duplicate_evidence_counts_once) :-
+    score(ev([fever, fever], []), strep_throat, S1, _),
+    score(ev([fever], []), strep_throat, S2, _),
+    near(S1, S2).
+
+test(meningitis_pattern) :-
+    rank(ev([fever, headache, stiff_neck], []), 1, [r(S, D, _)]),
+    D == meningitis,
+    near(S, 0.756053).
+
+test(confidence_bands) :-
+    confidence_band(0.75, high),
+    confidence_band(0.40, medium),
+    confidence_band(0.10, low).
+
+test(next_question_is_new_and_discriminating) :-
+    Ev = ev([fever, cough, sore_throat], []),
+    next_question(Ev, S, split(Have, Of)),
+    \+ memberchk(S, [fever, cough, sore_throat]),
+    memberchk(S, [runny_nose, nausea]),
+    Have == 2,
+    Of == 5.
+
+test(no_question_for_single_candidate, [fail]) :-
+    next_question(ev([stiff_neck], []), _, _).
+
+:- end_tests(engine).
+
+
+:- begin_tests(rules, [setup(load_seed)]).
+
+test(red_flag_stiff_neck) :-
+    findall(L, prove(rules:advice(ev([stiff_neck], []), L, _), _), Ls),
+    memberchk(urgent, Ls).
+
+test(no_red_flag_gets_reassurance_only) :-
+    findall(L, prove(rules:advice(ev([cough, sore_throat], []), L, _), _), Ls),
+    Ls == [info].
+
+test(combination_rule) :-
+    findall(M, prove(rules:advice(ev([fever, headache, stiff_neck], []),
+                                  urgent, M), _), Ms),
+    length(Ms, 2).   % the single red flag + the combination rule
+
+test(proof_mentions_base_fact) :-
+    prove(rules:advice(ev([chest_pain], []), urgent, _), Proof),
+    proof_leaves(Proof, Leaves),
+    memberchk(symptom(chest_pain, 'chest pain'), Leaves).
+
+test(proof_text_is_indented) :-
+    prove(rules:advice(ev([dyspnea], []), urgent, _), Proof),
+    proof_text(Proof, Text),
+    sub_string(Text, _, _, _, "\n  ").
+
+:- end_tests(rules).

@@ -1,7 +1,7 @@
 SWIPL ?= swipl
 PORT  ?= 8080
 
-.PHONY: run run-fake data smoke docker
+.PHONY: run run-fake data smoke docker test
 
 run-fake:
 	$(SWIPL) server.pl --port=$(PORT) --kb=data/toy/toy_kb.pl
@@ -18,6 +18,9 @@ run: data/kb/hetionet_kb.pl
 
 data/kb/hetionet_kb.pl:
 	$(MAKE) data
+
+test:
+	$(SWIPL) -g run_tests -t halt tests/test_dx.pl
 
 smoke: ## with the server running: hit each endpoint
 	curl -s localhost:$(PORT)/api/health; echo
