@@ -1,7 +1,7 @@
 SWIPL ?= swipl
 PORT  ?= 8080
 
-.PHONY: run run-fake data smoke docker test
+.PHONY: run run-fake data smoke docker docker-run test
 
 run-fake:
 	$(SWIPL) prolog/server.pl --port=$(PORT) --kb=data/toy/toy_kb.pl
@@ -12,6 +12,12 @@ data: ## download Hetionet files and build data/kb/hetionet_kb.pl
 
 docker:
 	docker build -t prolog-dx .
+
+docker-run: ## run the image locally: loopback only, read-only, no capabilities
+	docker run --rm -p 127.0.0.1:$(PORT):8080 \
+	  --read-only --tmpfs /tmp \
+	  --cap-drop ALL --security-opt no-new-privileges \
+	  prolog-dx
 
 run: data/kb/hetionet_kb.pl
 	$(SWIPL) prolog/server.pl --port=$(PORT) --kb=data/kb/hetionet_kb.pl

@@ -1,0 +1,9 @@
+.git
+.github
+data/raw
+data/kb
+tests
+scripts
+*.md
+Dockerfile
+.dockerignore
