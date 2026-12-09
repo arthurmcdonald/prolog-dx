@@ -1,7 +1,7 @@
 % A simple toy database for testing and demoing
 % Note: this is not real medical data
 
-kb_meta(source, 'hand-written seed data (illustrative only)').
+kb_meta(source, 'hand-written toy data (illustrative only)').
 kb_meta(license, 'CC0-1.0').
 
 disease(influenza,         'influenza').
