@@ -8,6 +8,7 @@
 :- use_module('../prolog/engine').
 :- use_module('../prolog/explain').
 :- use_module('../prolog/rules').
+:- use_module('../prolog/dx').
 
 :- dynamic test_dir/1.
 :- prolog_load_context(directory, D), asserta(test_dir(D)).
@@ -135,3 +136,29 @@ test(proof_text_is_indented) :-
     sub_string(Text, _, _, _, "\n  ").
 
 :- end_tests(rules).
+
+:- begin_tests(dx, [setup(load_seed)]).
+
+test(report_shape) :-
+    diagnose(ev([fever, cough, sore_throat], []), 3, R),
+    length(R.candidates, 3),
+    R.candidates = [Top|_],
+    Top.disease == influenza,
+    Top.confidence == medium,
+    is_list(Top.matched),
+    is_list(Top.not_reported),
+    is_dict(R.next_question),
+    string(R.disclaimer).
+
+test(duplicate_symptoms_do_not_duplicate_advice) :-
+    diagnose(ev([stiff_neck, stiff_neck], []), 3, R),
+    Advice = R.advice,
+    findall(M, ( member(D, Advice), get_dict(message, D, M) ), Ms),
+    length(Ms, 1).
+
+test(resolve_evidence_splits_unknowns) :-
+    resolve_evidence(["Fever", "bogus", sore_throat], Ids, Unknown),
+    Ids == [fever, sore_throat],
+    Unknown == ["bogus"].
+
+:- end_tests(dx).
