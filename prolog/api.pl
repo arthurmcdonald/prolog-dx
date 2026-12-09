@@ -69,7 +69,7 @@ post_diagnose(Request) :-
     ->  reply_json_dict(_{ error: "provide at least one known symptom in \"present\"",
                            unknown_symptoms: Unknown },
                         [status(400)])
-    ;   diagnose(ev(Present, Absent), Limit, Report0),
+    ;   diagnose(evidence(Present, Absent), Limit, Report0),
         Report = Report0.put(unknown_symptoms, Unknown),
         reply_json_dict(Report)
     ).

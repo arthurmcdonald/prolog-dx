@@ -103,7 +103,7 @@ Symptoms may be names (case-insensitive) or ids. The response contains `candidat
 ## Limitations
 
 - Hetionet's `DpS` edges are **binary** (a disease is linked to a symptom or not). There are no prevalence figures, so the scorer uses symptom *specificity* rather than likelihood. A frequency-annotated source (e.g. HPO annotations with frequency terms) would allow a proper Bayesian model and is the natural next step.
-- Red-flag rules match on symptom **names**. After building the real KB, check that the names in `rules.pl` exist there (MeSH wording can differ from the seed, e.g. for "stiff neck") with `grep` on `data/kb/hetionet_kb.pl`.
+- Red-flag rules match on symptom **names**. After building the real KB, check that the names in `rules.pl` exist there (MeSH wording can differ from the toy, e.g. for "stiff neck") with `grep` on `data/kb/hetionet_kb.pl`.
 - No age, sex, duration or risk-factor modelling.
 
 ## TODO
