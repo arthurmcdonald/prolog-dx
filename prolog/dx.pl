@@ -1,8 +1,3 @@
-
-%
-%
-%
-
 :- module(dx, [diagnose/3, resolve_evidence/3]).
 
 :- use_module(library(lists)).
@@ -12,6 +7,8 @@
 :- use_module(engine).
 :- use_module(rules).
 :- use_module(interpreter).
+
+disclaimer("Educational demonstration only. Not medical advice, diagnosis or treatment. In an emergency call your local emergency number.").
 
 % Map user-supplied symptom names/ids to ids; collect the ones not known.
 resolve_evidence([], [], []).
@@ -35,7 +32,7 @@ diagnose(Evidence, Limit, Report) :-
         Next = _{symptom: QS, name: QName, split: _{have: Have, of: Of}}
     ;   Next = null
     ),
-    %disclaimer(Disclaimer),
+    disclaimer(Disclaimer),
     Report = _{ candidates: Candidates,
                 advice: Advice,
                 next_question: Next,

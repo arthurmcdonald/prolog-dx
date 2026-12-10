@@ -53,7 +53,7 @@ At load time `kb_index/0` derives `disease_count/1` and `symptom_df/2` (in how m
         │                          │ (red flags, combos)  │
         │                          └──────────┬───────────┘
         │                                     │ run through
-        │                          ┌─ explain.pl ─────────┐
+        │                          ┌─ interpreter.pl ─────────┐
         │                          │ prove/2 → proof tree │
         ▼                          └──────────┬───────────┘
 ┌─ dx.pl ─ diagnose/3 ─ assembles one JSON-ready dict ◄───┘
@@ -82,7 +82,7 @@ advice(Ev, urgent, Message) :-
     red_flag(Name, Message).
 ```
 
-`explain:prove/2` is a vanilla meta-interpreter that opens up only the predicates defined in the rules module and records each step, so the API returns not just *what* advice fired but the **proof** (`because`) showing which reported symptoms triggered it.
+`interpreter:prove/2` is a vanilla meta-interpreter that opens up only the predicates defined in the rules module and records each step, so the API returns not just *what* advice fired but the **proof** (`because`) showing which reported symptoms triggered it.
 
 ## API Documentation
 

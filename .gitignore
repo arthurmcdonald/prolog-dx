@@ -1,2 +1,4 @@
 *.qlf
 .DS_Store
+data/raw/
+data/kb/
