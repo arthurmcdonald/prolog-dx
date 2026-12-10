@@ -9,14 +9,14 @@ biomedical knowledge graph, with explainable answers and a small JSON HTTP API.
 ## Quick start
 
 ```bash
-# needs SWI-Prolog 9.x  (https://www.swi-prolog.org/download/stable)
+# needs SWI-Prolog 9.x or greater  (https://www.swi-prolog.org/download/stable)
 make run-fake # serve on :8080 using the tiny built-in toy KB
 ```
 
 Real data (needs `curl` and `python3`):
 
 ```bash
-make data        # downloads Hetionet, builds data/kb/hetionet_kb.pl
+make data # downloads Hetionet, builds data/kb/hetionet_kb.pl
 make run
 ```
 
@@ -108,7 +108,6 @@ Symptoms may be names (case-insensitive) or ids. The response contains `candidat
 
 ## TODO
 
-- Add tests using plunit
 - Create frontend web GUI
 
 ## License
