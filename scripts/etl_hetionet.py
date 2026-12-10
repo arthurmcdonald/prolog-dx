@@ -1,11 +1,15 @@
 import argparse
 import csv
 import gzip
+import re
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-
+# Limits that mirror prolog/kb.pl, so the loader accepts everything we write.
+MAX_ROWS = 5_000_000      # rows read from any one input file
+MAX_NAME = 200            # characters in a name or id
+CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]+")
 
 def open_text(path):
     path = Path(path)
@@ -14,8 +18,22 @@ def open_text(path):
     return open(path, "rt", encoding="utf-8", newline="")
 
 
+def clean(text):
+    """Collapse control characters (including newlines) and bound the length."""
+    return CONTROL.sub(" ", text).strip()[:MAX_NAME]
+
+
+def rows(reader):
+    """Yield rows, refusing absurdly large inputs (e.g. a decompression bomb)."""
+    for n, row in enumerate(reader):
+        if n >= MAX_ROWS:
+            sys.exit(f"input has more than {MAX_ROWS} rows; refusing to continue")
+        yield row
+
+
 def atom(text):
-    """Quote a string as a Prolog atom."""
+    """Quote a cleaned string as a Prolog atom."""
+    text = clean(text)
     return "'" + text.replace("\\", "\\\\").replace("'", "\\'") + "'"
 
 
@@ -25,7 +43,7 @@ def strip_kind(node_id):
 
 
 def main():
-    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(description="Build a prolog-dx knowledge base from Hetionet DpS edges.")
     ap.add_argument("--nodes", default=ROOT / "data/raw/hetionet-v1.0-nodes.tsv")
     ap.add_argument("--edges", default=ROOT / "data/raw/hetionet-v1.0-edges.sif.gz")
     ap.add_argument("--out", default=ROOT / "data/kb/hetionet_kb.pl")
@@ -33,15 +51,18 @@ def main():
 
     diseases, symptoms = {}, {}
     with open_text(args.nodes) as file_out:
-        for row in csv.DictReader(file_out, delimiter="\t"):
+        for row in rows(csv.DictReader(file_out, delimiter="\t")):
+            name = clean(row["name"]).lower()
+            if not name:
+                continue
             if row["kind"] == "Disease":
-                diseases[row["id"]] = row["name"].strip().lower()
+                diseases[row["id"]] = name
             elif row["kind"] == "Symptom":
-                symptoms[row["id"]] = row["name"].strip().lower()
+                symptoms[row["id"]] = name
 
     edges = set()
     with open_text(args.edges) as file_out:
-        for row in csv.DictReader(file_out, delimiter="\t"):
+        for row in rows(csv.DictReader(file_out, delimiter="\t")):
             if row["metaedge"] != "DpS":
                 continue
             d, s = row["source"], row["target"]
