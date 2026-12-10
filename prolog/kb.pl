@@ -27,6 +27,7 @@
 max_kb_bytes(20_000_000). % refuse files bigger than this
 max_name_length(200). % characters in any atom of a fact
 
+% Replace the current knowledge base with the facts in File.
 kb_load(File) :-
     check_size(File),
     kb_clear,
@@ -44,15 +45,6 @@ kb_clear :-
     retractall(kb_meta(_, _)),
     retractall(disease_count(_)),
     retractall(symptom_df(_, _)).
-
-% Replace the current knowledge base with the facts in File.
-kb_load(File) :-
-    kb_clear,
-    setup_call_cleanup(
-        open(File, read, In, [encoding(utf8)]),
-        read_facts(In, File),
-        close(In)),
-    kb_index.
 
 read_facts(In, File) :-
     read_term(In, Term, []),

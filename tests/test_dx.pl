@@ -125,12 +125,12 @@ test(combination_rule) :-
                                   urgent, M), _), Ms),
     length(Ms, 2).   % the single red flag + the combination rule
 
-test(proof_mentions_base_fact) :-
+test(proof_mentions_base_fact, [nondet]) :-
     prove(rules:advice(evidence([chest_pain], []), urgent, _), Proof),
     proof_leaves(Proof, Leaves),
     memberchk(symptom(chest_pain, 'chest pain'), Leaves).
 
-test(proof_text_is_indented) :-
+test(proof_text_is_indented, [nondet]) :-
     prove(rules:advice(evidence([dyspnea], []), urgent, _), Proof),
     proof_text(Proof, Text),
     sub_string(Text, _, _, _, "\n  ").
