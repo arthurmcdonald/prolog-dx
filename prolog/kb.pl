@@ -16,11 +16,25 @@
             search_symptoms/3
           ]).
 
+:- use_module(library(apply)).
 :- use_module(library(lists)).
 :- use_module(library(aggregate)).
 
 :- dynamic disease/2, symptom/2, presents/2, kb_meta/2,
            disease_count/1, symptom_df/2.
+% Safety limits for data files (dynamic only so the tests can lower them).
+:- dynamic max_kb_bytes/1.
+max_kb_bytes(20_000_000). % refuse files bigger than this
+max_name_length(200). % characters in any atom of a fact
+
+kb_load(File) :-
+    check_size(File),
+    kb_clear,
+    setup_call_cleanup(
+        open(File, read, In, [encoding(utf8)]),
+        read_facts(In, File),
+        close(In)),
+    kb_index.
 
 % clear the knowledge base
 kb_clear :-
@@ -48,14 +62,45 @@ read_facts(In, File) :-
         read_facts(In, File)
     ).
 
-store(disease(I, N), _)   :- !, assertz(disease(I, N)).
-store(symptom(I, N), _)   :- !, assertz(symptom(I, N)).
-store(kb_meta(K, V), _)   :- !, assertz(kb_meta(K, V)).
-store(presents(D, S), _)  :-
+store(Term, _) :-
+    clean_fact(Term),
     !,
-    (presents(D, S) -> true ; assertz(presents(D, S))).
+    assert_fact(Term).
 store(Other, File) :-
     print_message(warning, format("~w: ignoring ~q", [File, Other])).
+
+assert_fact(presents(D, S)) :-
+    !,
+    (   presents(D, S) -> true ; assertz(presents(D, S)) ).
+assert_fact(Fact) :-
+    assertz(Fact).
+
+% Only these four shapes are accepted, every argument must be a short atom
+% without control characters. Anything else (directives, rules, variables,
+% compound terms, huge atoms) is skipped with a warning.
+clean_fact(disease(I, N))  :- clean_atoms([I, N]).
+clean_fact(symptom(I, N))  :- clean_atoms([I, N]).
+clean_fact(presents(D, S)) :- clean_atoms([D, S]).
+clean_fact(kb_meta(K, V))  :- clean_atoms([K, V]).
+
+clean_atoms(Atoms) :-
+    maplist(clean_atom, Atoms).
+
+clean_atom(A) :-
+    atom(A),
+    max_name_length(Max),
+    atom_length(A, Len),
+    Len =< Max,
+    atom_codes(A, Codes),
+    \+ ( member(C, Codes), ( C < 32 ; C >= 127, C =< 159 ) ).
+
+check_size(File) :-
+    size_file(File, Size),
+    max_kb_bytes(Max),
+    (   Size =< Max
+    ->  true
+    ;   throw(error(resource_error(kb_file_size(Size, Max)), context(kb_load/1, File)))
+    ).
 
 % (Re)compute disease_count/1 and symptom_df/2.
 kb_index :-

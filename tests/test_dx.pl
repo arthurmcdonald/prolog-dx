@@ -162,3 +162,58 @@ test(resolve_evidence_splits_unknowns) :-
     Unknown == ["bogus"].
 
 :- end_tests(dx).
+
+% loader safety: data files are untrusted
+
+write_tmp(Text, File) :-
+    tmp_file_stream(File, Stream, [extension(pl), encoding(utf8)]),
+    write(Stream, Text),
+    close(Stream).
+
+:- begin_tests(loader_safety, [cleanup(load_toy)]).
+
+test(directives_are_not_run) :-
+    write_tmp(":- assertz(pwned).\ndisease(a, 'A').\nsymptom(s, 'S').\npresents(a, s).\n", F),
+    retractall(user:pwned),
+    kb_load(F),
+    \+ catch(user:pwned, _, fail),
+    disease_count(1).
+
+test(rules_and_other_shapes_are_ignored) :-
+    write_tmp("disease(a, 'A') :- true.\nfoo(bar).\ndisease(b, 'B').\n", F),
+    kb_load(F),
+    disease_count(1),
+    \+ disease(a, _).
+
+test(non_atom_arguments_are_ignored) :-
+    write_tmp("disease(X, 'A').\ndisease(f(x), 'B').\ndisease(1, 'C').\ndisease(ok, 'D').\n", F),
+    kb_load(F),
+    disease_count(1),
+    disease(ok, 'D').
+
+test(control_characters_are_ignored) :-
+    write_tmp("disease(a, 'bad\\nname').\ndisease(b, 'fine').\n", F),
+    kb_load(F),
+    disease_count(1),
+    disease(b, 'fine').
+
+test(overlong_atoms_are_ignored) :-
+    length(Cs, 500), maplist(=(0'x), Cs), atom_codes(Long, Cs),
+    format(string(T), "disease(a, '~w').\ndisease(b, 'ok').\n", [Long]),
+    write_tmp(T, F),
+    kb_load(F),
+    disease_count(1).
+
+test(oversized_file_is_refused, [throws(error(resource_error(_), _))]) :-
+    write_tmp("disease(a, 'A').\n", F),
+    setup_call_cleanup(
+        ( retractall(kb:max_kb_bytes(_)), assertz(kb:max_kb_bytes(5)) ),
+        kb_load(F),
+        ( retractall(kb:max_kb_bytes(_)), assertz(kb:max_kb_bytes(20_000_000)) )).
+
+test(duplicate_presents_are_stored_once) :-
+    write_tmp("disease(a, 'A').\nsymptom(s, 'S').\npresents(a, s).\npresents(a, s).\n", F),
+    kb_load(F),
+    aggregate_all(count, presents(a, s), 1).
+
+:- end_tests(loader_safety).

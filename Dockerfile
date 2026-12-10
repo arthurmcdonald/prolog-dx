@@ -5,7 +5,7 @@ RUN useradd --system --create-home --shell /usr/sbin/nologin dx
 WORKDIR /app
 
 COPY prolog ./prolog
-COPY data/seed ./data/toy
+COPY data/toy ./data/toy
 
 USER dx
 
