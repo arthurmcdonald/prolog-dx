@@ -1,7 +1,7 @@
 :- use_module(library(main)).
 :- use_module(library(option)).
-:- use_module(prolog/kb).
-:- use_module(prolog/api).
+:- use_module(kb).
+:- use_module(api).
 
 :- initialization(main, main).
 

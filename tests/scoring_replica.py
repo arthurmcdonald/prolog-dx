@@ -1,4 +1,4 @@
-"""Independent re-implementation of the scoring model over the seed KB.
+"""Independent re-implementation of the scoring model over the toy KB.
 
 Used to derive the expected numbers in tests/test_dx.pl. Run: python3 tests/scoring_replica.py
 """
