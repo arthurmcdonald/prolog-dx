@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Prolog tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: swipl:11.0.2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Run plunit tests
+        run: swipl -g run_tests -t halt tests/test_dx.pl
+
+  etl:
+    name: ETL script
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Syntax check
+        run: python3 -m py_compile scripts/etl_hetionet.py
+      - name: Run on a tiny fixture
+        run: |
+          printf 'id\tname\tkind\nDisease::D1\tFlu\tDisease\nSymptom::S1\tCough\tSymptom\n' > "$RUNNER_TEMP/nodes.tsv"
+          printf 'source\tmetaedge\ttarget\nDisease::D1\tDpS\tSymptom::S1\n' > "$RUNNER_TEMP/edges.tsv"
+          python3 -I scripts/etl_hetionet.py \
+            --nodes "$RUNNER_TEMP/nodes.tsv" \
+            --edges "$RUNNER_TEMP/edges.tsv" \
+            --out "$RUNNER_TEMP/kb.pl"
+          grep -q "presents('D1', 'S1')" "$RUNNER_TEMP/kb.pl"
+
+  docker:
+    name: Docker image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Build image
+        run: docker build -t prolog-dx .
+      - name: Start container
+        run: docker run -d --name dx -p 127.0.0.1:8080:8080 prolog-dx
+      - name: Wait for the API
+        run: |
+          for i in $(seq 1 30); do
+            curl -sf localhost:8080/api/health && exit 0
+            sleep 1
+          done
+          docker logs dx
+          exit 1
+      - name: Smoke test /api/diagnose
+        run: |
+          curl -sf -X POST localhost:8080/api/diagnose \
+            -H 'content-type: application/json' \
+            -d '{"present":["fever","cough"],"limit":3}' | grep -q '"candidates"'
+      - name: Container logs
+        if: failure()
+        run: docker logs dx
