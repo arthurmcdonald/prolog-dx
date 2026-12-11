@@ -67,7 +67,7 @@ For each disease *D* and the reported symptoms that *D* presents:
 
 1. **Weight** of a symptom *S*: `w(S) = 0.9 · ln(N / df(S)) / ln(N)`, where *N* is the number of diseases and *df* the number presenting *S*. Rare symptoms are strong evidence, ubiquitous ones are weak. The 0.9 cap means no single symptom is ever conclusive
 2. **Combine** as certainty factors: `CF ← CF + w·(1 − CF)`, starting from 0
-3. **Coverage:** scale by `0.5 + 0.5 · matched/|symptoms(D)|` so diseases whose whole picture is explained by ones that match by chance
+3. **Coverage:** scale by `0.5 + 0.5 · matched/|symptoms(D)|` so diseases whose whole picture is explained beat ones that match by chance
 4. **Denials:** each explicitly denied symptom of *D* multiplies the score by 0.7
 
 All constants are `engine:param/2` facts.
