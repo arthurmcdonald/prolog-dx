@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 10
     container: swipl:11.0.2
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@v5
       - name: Run plunit tests
         run: swipl -g run_tests -t halt tests/test_dx.pl
 
@@ -28,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@v5
       - name: Syntax check
         run: python3 -m py_compile scripts/etl_hetionet.py
       - name: Run on a tiny fixture
@@ -46,7 +46,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/checkout@v5
       - name: Build image
         run: docker build -t prolog-dx .
       - name: Start container
