@@ -2,3 +2,5 @@
 .DS_Store
 data/raw/
 data/kb/
+web/node_modules/
+web/dist/
